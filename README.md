@@ -6,6 +6,7 @@ The skill focuses on decisions that are easy to get wrong in real equipment tool
 
 - distinguishing link presence from fresh telemetry;
 - task-appropriate page archetypes instead of copied tabs and controls;
+- implementation language/framework selection and multilingual interface design;
 - direct-device versus gateway/service capability boundaries;
 - schema-driven parameters with explicit apply/persist semantics;
 - control ownership and safe stop/disable behavior when the device has hazardous outputs;
@@ -40,6 +41,7 @@ Typical requests include:
 - `SKILL.md` - entrypoint and non-negotiable design rules;
 - `references/architecture-and-ux.md` - tool archetypes, adaptable layouts, connection states and threading;
 - `references/protocol-and-capabilities.md` - wire protocol, capability discovery, parameters, logs and firmware update;
+- `references/technology-and-interface.md` - technology selection, localization, visual system, DPI and accessibility;
 - `references/control-and-safety.md` - control ownership, output risk, stop policy and validation;
 - `references/delivery-and-quality.md` - versioning, QA, manuals and release artifacts.
 - `references/case-study-rm-chassis.md` - optional STM32 chassis, T-profile and four-wheel-steering example.

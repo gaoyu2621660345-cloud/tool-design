@@ -37,6 +37,14 @@ metadata:
 | 离线要求 | 是否可离线启动、离线编辑配置、断线缓存和重连恢复 |
 | 交付方式 | 单文件、安装包、Web 本地服务、插件或跨平台构建 |
 
+## 技术与界面语言
+
+不要因为当前 RM 底盘工具使用 Rust + egui，就默认所有上位机都使用同一语言和同一界面语言。先根据操作系统、现成设备 SDK、实时性、部署方式、控件复杂度、团队维护能力和许可证选择技术栈。
+
+界面语言同样是产品设计的一部分：菜单、状态、错误、单位、提示、日志筛选和动态故障必须使用同一套字符串资源；多语言切换要覆盖动态文本并持久化，不能只翻译菜单。布局要为中文、英文以及未来语言预留文本扩展空间，并检查字体、高 DPI 和可访问性。
+
+具体选型矩阵、多语言实现、视觉系统和界面验收标准见 [references/technology-and-interface.md](references/technology-and-interface.md)。
+
 ## 不可妥协的通用约束
 
 - **设备能力必须有真相源**。优先使用能力握手、schema、服务发现或实际探测，不用版本号猜测全部功能。
@@ -65,6 +73,7 @@ metadata:
 
 - 通用分层、连接状态机、页面原型和适配方法：[references/architecture-and-ux.md](references/architecture-and-ux.md)
 - 通讯协议、能力发现、参数系统、日志和固件升级：[references/protocol-and-capabilities.md](references/protocol-and-capabilities.md)
+- 技术栈、界面语言、视觉系统、高 DPI 和可访问性：[references/technology-and-interface.md](references/technology-and-interface.md)
 - 控制、输出安全、规划归属、停止策略和测试矩阵：[references/control-and-safety.md](references/control-and-safety.md)
 - 测试、版本、文档、可执行文件保留和交付：[references/delivery-and-quality.md](references/delivery-and-quality.md)
 - 仅在任务涉及 RM/STM32 底盘或四转四驱时读取具体案例：[references/case-study-rm-chassis.md](references/case-study-rm-chassis.md)
@@ -72,6 +81,7 @@ metadata:
 ## 完成标准
 
 - 工具类型、目标用户和主要工作流已经明确，没有套用无关页面。
+- 技术栈选择有明确理由；界面语言、动态错误、单位和文本扩展已经定义。
 - 连接、就绪、降级、失联、恢复和超时都有可观察状态。
 - 不同设备能力在 UI 中正确显示为可用、不可用或未就绪。
 - 参数、配置、日志、升级和高风险输出的语义与持久化边界明确。

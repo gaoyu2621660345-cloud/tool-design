@@ -1,82 +1,103 @@
 # Architecture And UX
 
+## Choose The Interaction Archetype
+
+Start from the operator's task, not from a reference application's tabs.
+
+| Tool character | Primary UI | Essential secondary views |
+|---|---|---|
+| Device configurator | grouped form/table, read/write/save, import/export | connection, device identity, validation and logs |
+| Production test | test list or step wizard, pass/fail and traceability | measurement, limits, operator prompts and report export |
+| Live controller | current targets, enable/stop, feedback and alarms | curves, raw state, configuration and diagnostics |
+| Diagnostic console | connection tree, status, error codes and event timeline | logs, packets, versions and recovery actions |
+| Data viewer | chart/table/image canvas and selectable signals | acquisition controls, annotations and export |
+| Maintenance utility | guided actions, firmware/calibration and result summary | identity, prerequisites, progress and recovery |
+
+A mixed tool can combine archetypes, but each high-level task should still have a clear home and a recoverable entry/exit path.
+
+## Layout Adaptation
+
+Do not copy a fixed page count. Adapt the shell to the task:
+
+- persistent header when connection identity, status or a global stop must always be visible;
+- left navigation for broad feature sets, tabs for small focused tools, a single wizard for linear procedures;
+- side-by-side for compare/control, stacked for narrow screens and long forms;
+- sticky action bar for save/apply/cancel workflows;
+- modal takeover only for destructive, exclusive or sequential operations.
+
+Design around real data density. High-rate curves, wide parameter tables, image inspection and operator instructions require different spacing and scrolling behavior.
+
 ## System Layers
 
-Use four explicit boundaries. Adapt names and languages to the project, but keep responsibilities separate:
+Use explicit boundaries; language and framework may vary:
 
 ```text
-protocol / wire format      pure serialization and validation; no sockets
-transport / device session  TCP, UDP, serial, SSH or bridge workers; reconnect and liveness
-application state          device capabilities, telemetry history, parameter model, safety gates
-UI                         pages, controls, charts, dialogs; never blocks on I/O
+protocol / file format       pure encode, decode and validation
+transport / session          serial, TCP, UDP, USB, HTTP, CAN, SSH or bridge
+device model                 identity, capabilities, fresh state and faults
+workflow / command engine    parameter transaction, test sequence, control worker
+UI                           rendering and user intent only
 ```
 
-Put the motion heartbeat in its own worker when UI frames can stall. The worker owns the single motion mailbox; the UI only publishes intent, enable state and current input.
+The UI should receive typed events or snapshots. It should not parse raw bytes or perform blocking writes.
 
 ## Connection State Machine
 
-Use states that tell the operator whether work can begin:
-
-| State | Meaning | Allowed actions |
+| State | Meaning | Operator-facing behavior |
 |---|---|---|
-| Disconnected | No transport | Edit local configuration; start connection |
-| Connecting | Transport handshake in progress | Cancel; show elapsed time and target |
-| Link up | Transport exists but device is not ready | Wait for identity, capability and fresh telemetry |
-| Ready | Identity and required feedback are fresh | Permit the capabilities actually reported |
-| Degraded | Link exists but telemetry, bridge or a service is stale | Disable motion or restricted features; show the exact missing input |
-| Fault | Safety or device fault is active | Permit diagnosis and explicit recovery only |
+| Disconnected | no session | inspect configuration and start connection |
+| Connecting | transport/handshake in progress | show target, elapsed time and cancel |
+| Connected | transport works | still wait for identity, capability and fresh data |
+| Ready | required inputs are available | enable only supported actions |
+| Degraded | partial data/service failure | disable unsafe actions and name the missing capability |
+| Fault | device/safety fault active | guide diagnosis and explicit recovery |
 
-Separate “transport connected” from “device ready”. Also track packet rates, latest telemetry age and sequence gaps.
+Track at least last valid frame time, rate, sequence gaps and missing services. Do not display a green “connected” state as if the tool were ready to operate.
 
-## Page Model
+## Workflow And State Ownership
 
-A practical operator tool usually needs one persistent top bar and a small number of task pages:
+Keep four states distinct:
 
-- **Top bar**: connection target, firmware/architecture, liveness, link rates, language, global stop.
-- **Monitor/control**: live plots, manual input, current targets, actual feedback, faults and safety gates.
-- **Parameters**: schema-driven table, read/write/save, import/export and summaries.
-- **Logs**: tool communication log and device log, record/pause/clear/filter controls.
-- **Maintenance/settings**: connection profiles, credentials, version query and firmware update entry points.
+- **local edit state**;
+- **pending command state**;
+- **device acknowledged state**;
+- **persisted device state**.
 
-Keep global stop visible on every page. Put firmware update and other brick-risk workflows in dedicated modal tools, not ordinary tabs.
+Use transactions for multi-step operations and surface intermediate states. If the protocol only acknowledges “received”, do not label it “persisted” or “physically applied”.
 
-## Operator Feedback Rules
-
-- Use explicit text such as `Reading`, `Written to RAM`, `Saved to Flash`, `Feedback stale` and `Driver not ready`.
-- Distinguish requested target, streamed target, actual feedback and predicted steady state.
-- Show units in controls and tables.
-- When a control is disabled, show the reason next to it or on hover; do not leave a silent disabled button.
-- Preserve color consistency: one color for edited, one for unsaved, one for fault, one for healthy.
-- Provide a copyable reason and timestamp for every stopped motion, failed save or disconnected link.
+Long-running workflows need cancellation semantics, timeout, progress and an explicit recovery point. This applies to test sequences, calibration, acquisition, firmware update and large data transfer.
 
 ## Threading And Data Flow
 
-- Transport workers emit typed events into a channel.
-- The UI drains events; it does not call blocking socket reads.
-- Telemetry ring buffers have a bounded history and a “since connection” window.
-- The motion worker samples OS keys/focus independently so a slow repaint cannot stop the command heartbeat.
-- Configuration and logs use the file system outside the UI thread where writes may block.
+- one worker per transport/session;
+- typed event or command channels;
+- latest-value mailbox for periodic control;
+- bounded ring buffers for plots/events;
+- background file/log writers;
+- separate timer/worker for dead-man or safety output when required;
+- no unbounded retry or queue growth on disconnect.
 
-## Direct And Bridged Topologies
+Expose worker health to the UI. “No events” is not enough to prove that parsing, subscription or logging is working.
 
-Treat direct and wireless/bridged modes as distinct topologies with their own capability matrix:
+## Offline And Reconnect Behavior
 
-| Capability | Direct device | Bridged through robot/service |
-|---|---|---|
-| Raw protocol | Usually full | Depends on exposed API |
-| Parameters | Often raw read/write/save | Often unavailable or service-gated |
-| Firmware upgrade | Full vendor path | Usually unavailable |
-| Device logs | Raw stream | May be unavailable |
-| Motion | Device protocol or body twist | Topic/service/API contract |
+Define behavior for:
 
-Never silently emulate a missing capability. State where the operator must switch to direct mode.
+- launch while disconnected;
+- reconnect after device replacement;
+- stale charts, alarms and parameter drafts;
+- unsaved edits when the device disconnects;
+- log capture continuing without a control link;
+- bridge/service restart and capability change.
 
-## Architecture Review Checklist
+Do not silently carry a previous device's snapshot into a newly connected device unless identity matching is explicit.
 
-- Is there one authoritative source for device capabilities?
-- Can the operator distinguish link presence from fresh data?
-- Can two control sources write motion concurrently?
-- Does every worker have a stop condition and bounded queue?
-- Are timeouts and stale-data thresholds aligned with the device watchdog?
-- Can the UI recover from reconnect without stale charts, stale faults or stale parameter edits?
-- Is the riskiest action visually and behaviorally separated from routine settings?
+## UI Checklist
+
+- Can a first-time operator identify the current device and readiness?
+- Is every disabled control explained by a visible or hover reason?
+- Are requested, acknowledged and measured values distinguishable?
+- Can the operator recover from a failed command without restarting the app?
+- Does the page structure follow the actual workflow rather than a copied screenshot?
+- Are destructive actions visually separated from routine editing?
+- Does the layout work at the intended screen size and data density?

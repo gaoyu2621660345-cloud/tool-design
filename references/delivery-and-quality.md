@@ -10,7 +10,7 @@ Use one machine-readable version source and derive:
 - release notes;
 - manual and compatibility statement.
 
-Use semantic versions and keep one changelog. A behavior change that affects motion, protocol interpretation, parameter semantics or safety should be visible in the changelog and in the adjacent documentation.
+Use semantic versions and keep one changelog. A behavior change that affects control, protocol interpretation, data format, parameter semantics or safety should be visible in the changelog and in the adjacent documentation.
 
 Never overwrite or delete historical versioned executables unless the user explicitly requests cleanup.
 
@@ -31,15 +31,15 @@ Keep troubleshooting artifacts separate from deliverables. Render and inspect do
 
 Layer tests according to risk:
 
-- protocol unit tests and shared byte vectors;
-- fake-device integration tests for request, streaming and reconnect;
-- planner/kinematics invariant tests;
+- protocol unit tests or schema validation;
+- fake-device/endpoint integration tests for request, streaming and reconnect;
+- workflow and control invariant tests relevant to the device;
 - UI state and localization tests;
 - smoke launch of the packaged executable;
 - visual document review and accessibility checks;
-- low-speed hardware validation.
+- low-risk hardware validation.
 
-Test observable behavior, not internal wording. Example invariants include no target overshoot, wheel speed gated during steering misalignment, zero output after focus loss, parameter import atomicity and stale telemetry disabling motion.
+Test observable behavior, not internal wording. Example invariants include stale data disabling a control, protected output de-energizing after link loss, parameter import atomicity, test-result traceability and reconnect not replaying old commands.
 
 ## Operator Documentation
 
@@ -58,28 +58,28 @@ Do not put a long firmware capability matrix into an operator manual unless the 
 
 Before publishing:
 
-- `cargo fmt --check`;
-- full workspace tests;
-- release build;
+- formatter/lint for the chosen stack;
+- full relevant test suite;
+- reproducible release build;
 - executable version metadata;
 - launch smoke test;
-- reconnect, stop, parameter and upgrade-path checks;
+- reconnect, stop/disable, parameter/configuration and upgrade-path checks as applicable;
 - document render and visual inspection;
 - confirm old versions remain;
-- confirm README points to the current manual and executable.
+- confirm repository landing page and documentation point to current artifacts.
 
 Record the SHA-256 when sending an executable through chat, email or a handoff document.
 
 ## Internationalization
 
-Keep user-visible English and Chinese labels for dynamic errors too, not just menus. Include units in translations. Run a test that switches language and verifies representative dynamic strings.
+If the product supports multiple languages, cover dynamic errors and state transitions as well as menus. Include units in translations. Run a test that switches language and verifies representative runtime strings.
 
 ## Final Handoff
 
 Report:
 
 - what behavior changed;
-- which code path own each behavior;
+- which code paths own each behavior;
 - tests actually run;
 - what was not tested on hardware;
 - executable/manual paths and versions;

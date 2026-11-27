@@ -1,4 +1,4 @@
 interface:
   display_name: "Embedded Host Tool Design"
-  short_description: "Safe embedded desktop test and control tool design"
-  default_prompt: "Use $embedded-host-tool-design to design or review an embedded desktop test tool."
+  short_description: "Adaptable embedded desktop device tool design"
+  default_prompt: "Use $embedded-host-tool-design to design an adaptable desktop tool for an embedded device."
